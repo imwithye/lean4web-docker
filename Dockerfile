@@ -33,6 +33,9 @@ FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 ARG LEAN4WEB_VERSION
 # Set to "false" to drop the (large) Mathlib project from the image.
 ARG WITH_MATHLIB=true
+# "pinned": the Mathlib revision pinned by the lean4web release (reproducible,
+# matches the bundled examples). "latest": newest Mathlib master at build time.
+ARG MATHLIB=pinned
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git \
@@ -57,9 +60,10 @@ RUN node /tmp/fix-server-deps.mjs /app \
  && npm ci --omit=dev --workspace server --include-workspace-root=false \
  && npm cache clean --force
 
-# Build the bundled Lean projects (Projects/*/leanweb-build.sh)
+# Build the bundled Lean projects; fails the build if any project is not built.
+COPY --chown=lean:lean scripts/build-projects.sh /tmp/build-projects.sh
 RUN if [ "${WITH_MATHLIB}" != "true" ]; then rm -rf Projects/MathlibDemo; fi \
- && ./server/build.sh \
+ && MATHLIB="${MATHLIB}" bash /tmp/build-projects.sh /app \
  && rm -rf /home/lean/.cache/mathlib
 
 # Prebuilt client
@@ -71,7 +75,8 @@ ENV NODE_ENV=production \
     PORT=8080 \
     NO_BWRAP=true \
     PROJECTS_BASE_PATH=Projects \
-    LEAN4WEB_VERSION=${LEAN4WEB_VERSION}
+    LEAN4WEB_VERSION=${LEAN4WEB_VERSION} \
+    LEAN4WEB_MATHLIB=${MATHLIB}
 
 LABEL org.opencontainers.image.title="lean4web" \
       org.opencontainers.image.version="${LEAN4WEB_VERSION}" \

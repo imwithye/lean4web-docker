@@ -23,11 +23,19 @@ Open http://localhost:8080.
 | ----------------- | ------------------------------------------------------------ |
 | `latest`          | latest upstream release (linux/amd64 + linux/arm64)          |
 | `vX.Y.Z`          | that upstream release (most recent build)                    |
-| `vX.Y.Z-YYYYMMDD` | that release, built on that date (Mathlib snapshot is fixed) |
+| `vX.Y.Z-YYYYMMDD` | that release, built on that date                             |
 
-> Note: the upstream `MathlibDemo` project always pulls the **latest Mathlib**
-> at build time, so the Mathlib version depends on the build date. Use the
-> dated tag if you need a reproducible Mathlib.
+### Mathlib version
+
+By default (`MATHLIB=pinned`) the `MathlibDemo` project uses **exactly the Mathlib
+revision and Lean toolchain pinned in the lean4web release** (`lake-manifest.json`,
+`lean-toolchain`), so the bundled examples work and rebuilding a release gives the
+same Mathlib. For v0.2.2 that is Lean `v4.30.0-rc2`.
+
+Upstream's own build script instead updates to the newest Mathlib master. You can
+get that with `--build-arg MATHLIB=latest`, but the bundled examples may then fail
+when Mathlib moves files (e.g. `Mathlib.Logic.Basic` became
+`Mathlib.Basic.Logic.Basic` in Aug 2026).
 
 ## Build locally
 
@@ -62,5 +70,8 @@ Only tags that are real upstream **releases** are accepted.
   every package `server/index.mjs` imports (e.g. `vscode-ws-jsonrpc`), so a
   server-only install crashes with `ERR_MODULE_NOT_FOUND`. The script adds the
   missing ones at the versions pinned in `package-lock.json`.
+- `scripts/build-projects.sh`: builds the Lean projects (pinned Mathlib by
+  default) and, unlike upstream's `server/build.sh`, fails the image build if any
+  project is not fully built.
 - CI runs `scripts/smoke-test.mjs` against each architecture's image (web UI,
   `/api/projects`, and an LSP `initialize` per project) before tagging it.
