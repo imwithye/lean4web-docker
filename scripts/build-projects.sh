@@ -13,6 +13,26 @@
 set -euo pipefail
 
 MATHLIB=${MATHLIB:-pinned}
+
+# Some Lean toolchains ship a leantar for the wrong architecture (e.g. the
+# v4.30.0-rc2 linux_aarch64 release contains an x86-64 leantar), which breaks
+# `lake exe cache get`. Replace it with the matching build from digama0/leangz.
+LEANTAR_FALLBACK_VERSION=${LEANTAR_FALLBACK_VERSION:-v0.1.19}
+fix_leantar() {
+  local bin
+  bin="$(lean --print-prefix)/bin/leantar"
+  [ -e "$bin" ] || return 0
+  "$bin" --version >/dev/null 2>&1 && return 0
+  echo "leantar in $(lean --print-prefix) does not run here; installing ${LEANTAR_FALLBACK_VERSION} for $(uname -m)"
+  local tmp name
+  tmp=$(mktemp -d)
+  name="leantar-${LEANTAR_FALLBACK_VERSION}-$(uname -m)-unknown-linux-musl"
+  curl -sSfL "https://github.com/digama0/leangz/releases/download/${LEANTAR_FALLBACK_VERSION}/${name}.tar.gz" \
+    | tar -xz -C "$tmp"
+  install -m 755 "$(find "$tmp" -type f -name leantar | head -n1)" "$bin"
+  rm -rf "$tmp"
+  "$bin" --version
+}
 cd "${1:-.}/${PROJECTS_BASE_PATH:-Projects}"
 
 for dir in */; do
@@ -24,6 +44,7 @@ for dir in */; do
     (
       cd "$dir"
       echo "toolchain: $(cat lean-toolchain)"
+      fix_leantar
       lake exe cache get
       lake build
       lake build Batteries

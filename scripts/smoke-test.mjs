@@ -33,7 +33,8 @@ function lspInitialize(folder) {
           jsonrpc: "2.0",
           id: 1,
           method: "initialize",
-          params: { processId: null, rootUri: null, capabilities: {} },
+          // No `rootUri: null`: lean4web calls .replace() on it and drops the message.
+          params: { processId: null, capabilities: {} },
         }),
       );
     ws.onmessage = (ev) => {

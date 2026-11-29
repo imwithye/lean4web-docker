@@ -73,5 +73,9 @@ Only tags that are real upstream **releases** are accepted.
 - `scripts/build-projects.sh`: builds the Lean projects (pinned Mathlib by
   default) and, unlike upstream's `server/build.sh`, fails the image build if any
   project is not fully built.
+- `leantar`: the Lean `v4.30.0-rc2` linux_aarch64 toolchain (pinned by
+  lean4web v0.2.2) ships an x86-64 `leantar`, so the Mathlib cache cannot be
+  unpacked on arm64. `build-projects.sh` replaces it with the matching aarch64
+  build from [digama0/leangz](https://github.com/digama0/leangz) when needed.
 - CI runs `scripts/smoke-test.mjs` against each architecture's image (web UI,
   `/api/projects`, and an LSP `initialize` per project) before tagging it.
