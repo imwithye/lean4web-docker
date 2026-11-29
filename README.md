@@ -21,7 +21,7 @@ Open http://localhost:8080.
 
 | tag               | meaning                                                      |
 | ----------------- | ------------------------------------------------------------ |
-| `latest`          | latest upstream release                                      |
+| `latest`          | latest upstream release (linux/amd64 + linux/arm64)          |
 | `vX.Y.Z`          | that upstream release (most recent build)                    |
 | `vX.Y.Z-YYYYMMDD` | that release, built on that date (Mathlib snapshot is fixed) |
 
