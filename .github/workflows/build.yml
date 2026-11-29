@@ -104,6 +104,24 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
 
+      # The digest is not tagged yet: if this fails, no tag is updated.
+      - name: Smoke test
+        env:
+          REF: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+        run: |
+          docker run -d --name lean4web -p 8080:8080 "$REF"
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:8080/ && break
+            if [ "$(docker inspect -f '{{.State.Running}}' lean4web)" != true ]; then
+              docker logs lean4web; echo "container exited"; exit 1
+            fi
+            sleep 2
+          done
+          docker exec -i lean4web node --input-type=module - < scripts/smoke-test.mjs \
+            || { docker logs lean4web; exit 1; }
+          docker logs lean4web 2>&1 | tail -20
+          docker rm -f lean4web
+
       - name: Export digest
         env:
           DIGEST: ${{ steps.build.outputs.digest }}

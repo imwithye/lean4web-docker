@@ -55,3 +55,12 @@ behind a reverse proxy.
 
 Actions → *Build & publish image* → *Run workflow*, enter a tag such as `v0.2.1`.
 Only tags that are real upstream **releases** are accepted.
+
+## Patches applied to upstream
+
+- `scripts/fix-server-deps.mjs`: upstream's `server/package.json` does not list
+  every package `server/index.mjs` imports (e.g. `vscode-ws-jsonrpc`), so a
+  server-only install crashes with `ERR_MODULE_NOT_FOUND`. The script adds the
+  missing ones at the versions pinned in `package-lock.json`.
+- CI runs `scripts/smoke-test.mjs` against each architecture's image (web UI,
+  `/api/projects`, and an LSP `initialize` per project) before tagging it.

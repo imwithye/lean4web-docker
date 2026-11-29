@@ -50,8 +50,11 @@ RUN curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-ini
 WORKDIR /app
 COPY --from=source --chown=lean:lean /src /app
 
-# Server runtime deps only
-RUN npm ci --omit=dev --workspace server --include-workspace-root=false \
+# Server runtime deps only. Upstream's server/package.json is missing some
+# packages index.mjs imports (e.g. vscode-ws-jsonrpc), so add them first.
+COPY --chown=lean:lean scripts/fix-server-deps.mjs /tmp/fix-server-deps.mjs
+RUN node /tmp/fix-server-deps.mjs /app \
+ && npm ci --omit=dev --workspace server --include-workspace-root=false \
  && npm cache clean --force
 
 # Build the bundled Lean projects (Projects/*/leanweb-build.sh)
